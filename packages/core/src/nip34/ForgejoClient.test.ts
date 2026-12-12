@@ -126,4 +126,21 @@ describe('ForgejoClient file-path encoding', () => {
       `${BASE}/api/v1/repos/admin/repo/contents/src/normal.ts?ref=patch-abc12345`
     );
   });
+
+  it('rejects dot segments instead of letting URL normalization escape contents/', async () => {
+    const client = makeClient();
+    await expect(
+      client.createOrUpdateFile({
+        owner: 'admin',
+        repo: 'repo',
+        filepath: 'a/../../issues',
+        content: 'aGVsbG8=',
+        message: 'test',
+      })
+    ).rejects.toThrow(/Refusing filepath/);
+    await expect(
+      client.getFileContent('admin', 'repo', './secret')
+    ).rejects.toThrow(/Refusing filepath/);
+    expect(seenUrls).toHaveLength(0);
+  });
 });
