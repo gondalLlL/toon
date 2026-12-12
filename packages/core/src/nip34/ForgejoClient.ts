@@ -98,7 +98,18 @@ export interface ForgejoFileResponse {
 function encodeRepoPath(filepath: string): string {
   return filepath
     .split('/')
-    .map((segment) => encodeURIComponent(segment))
+    .map((segment) => {
+      // encodeURIComponent leaves '.' and '..' untouched, and URL parsing
+      // normalizes literal dot segments away before the request is sent —
+      // 'a/../../issues' would escape contents/ entirely. Filepaths come
+      // from NIP-34 patch content (not fully trusted), so fail loudly.
+      if (segment === '.' || segment === '..') {
+        throw new Error(
+          `Refusing filepath with '${segment}' segment: ${filepath}`
+        );
+      }
+      return encodeURIComponent(segment);
+    })
     .join('/');
 }
 
